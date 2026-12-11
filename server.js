@@ -9,11 +9,34 @@ const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const TICK = 1 / 60;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
+// ---------- Identidad de jugadores (Supabase) ----------
+// El servidor NO confía en lo que diga el cliente: recibe el token de sesión, se lo pregunta a Supabase
+// y de ahí saca el nombre de usuario y la skin equipada. Solo usa la llave PÚBLICA (publishable); no necesita llaves secretas.
+const SBU = process.env.SUPABASE_URL || 'https://pecvfiablbfteaquybgx.supabase.co';
+const SBK = process.env.SUPABASE_KEY || 'sb_publishable_ptJ_Yt6U-g1wrdIzQTBAqA_BJncAvFC';
+const SKINS = ['default', 'invierno', 'ninja', 'alien', 'alfa', 'astronauta', 'dorado', 'rockero', 'zombie_rockero', 'pulpo'];
+function cleanName(n) { return String(n || '').replace(/[^\p{L}\p{N}_\- ]/gu, '').trim().slice(0, 14); }
+async function sbGet(pathq, tok) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
+  try {
+    const r = await fetch(SBU + pathq, { headers: { apikey: SBK, Authorization: 'Bearer ' + tok }, signal: ac.signal });
+    if (!r.ok) return null; return await r.json();
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+async function verify(tok) {
+  const u = await sbGet('/auth/v1/user', tok); if (!u || !u.id) return null;
+  const pr = await sbGet('/rest/v1/profiles?select=username,equipped_skin&id=eq.' + encodeURIComponent(u.id), tok);
+  if (!pr || !pr[0]) return null;
+  const name = cleanName(pr[0].username); if (!name) return null;
+  const skin = SKINS.includes(pr[0].equipped_skin) ? pr[0].equipped_skin : 'default';
+  return { uid: u.id, name, skin };
+}
+
 // ---------- WebSocket mínimo (RFC 6455) ----------
 class Conn {
   constructor(socket) {
     this.s = socket; this.buf = Buffer.alloc(0); this.alive = true; this.room = null; this.slot = -1;
-    this.count = 0; this.winStart = Date.now(); this.onmsg = null; this.onclose = null;
+    this.uid = null; this.name = ''; this.skin = 'default'; this.helloAt = 0; this.count = 0; this.winStart = Date.now(); this.onmsg = null; this.onclose = null;
     socket.on('data', d => { this.buf = Buffer.concat([this.buf, d]); this.parse(); });
     socket.on('close', () => this.close()); socket.on('error', () => this.close());
   }
@@ -89,10 +112,11 @@ class Room {
     if (this.state === 'lobby') this.info();
   }
   info() {
-    const p = []; this.players.forEach((c, s) => { if (c) p.push({ s }); });
+    const p = []; this.players.forEach((c, s) => { if (c) p.push({ s, n: c.name || '', k: c.skin || 'default' }); });
     const cd = this.pub && this.state === 'lobby' ? Math.max(0, Math.ceil((this.startAt - Date.now()) / 1000)) : 0;
     this.players.forEach((c, s) => { if (c) c.send({ t: 'room', code: this.code, pub: this.pub ? 1 : 0, story: this.mode === 'story' ? 1 : 0, p, me: s, host: this.host ? this.host.slot : -1, cd }); });
   }
+  pl() { return this.players.map(c => c ? { n: c.name || '', k: c.skin || 'default' } : null); }
   begin() {
     if (this.state !== 'lobby') return;
     const hs = this.humans(); if (!hs.length) return;
@@ -100,12 +124,12 @@ class Room {
     this.ctx = makeCtx();
     if (this.mode === 'story') {
       this.ctx.NET.startStory(hs.length); this.state = 'play'; this.tickN = 0;
-      this.players.forEach((c, i) => { if (c) c.send({ t: 'start', slot: i, arena: 'classic', n: hs.length, story: '1-1' }); });
+      this.players.forEach((c, i) => { if (c) c.send({ t: 'start', slot: i, arena: 'classic', n: hs.length, story: '1-1', pl: this.pl() }); });
       return;
     }
     const arena = pick(ARENAS);
     this.ctx.NET.start(arena, hs.length); this.state = 'play'; this.tickN = 0;
-    this.players.forEach((c, i) => { if (c) c.send({ t: 'start', slot: i, arena, n: hs.length }); });
+    this.players.forEach((c, i) => { if (c) c.send({ t: 'start', slot: i, arena, n: hs.length, pl: this.pl() }); });
   }
   endStory() {
     this.state = 'lobby'; this.ctx = null;
@@ -127,6 +151,18 @@ function handle(conn, raw) {
   if (!m || typeof m.t !== 'string') return;
   const r = conn.room;
   switch (m.t) {
+    case 'hello': {
+      const tok = typeof m.tok === 'string' ? m.tok : '';
+      if (!tok || tok.length > 4096 || Date.now() - conn.helloAt < 3000) return;
+      conn.helloAt = Date.now();
+      verify(tok).then(v => {
+        if (!conn.alive) return;
+        if (v) { conn.uid = v.uid; conn.name = v.name; conn.skin = v.skin; } else { conn.uid = null; conn.name = ''; conn.skin = 'default'; }
+        const rm = conn.room; if (!rm) return;
+        if (rm.state === 'lobby') rm.info(); else rm.players.forEach(c => { if (c) c.send({ t: 'pl', pl: rm.pl() }); });
+      }).catch(() => {});
+      break;
+    }
     case 'quick': {
       if (r) return;
       let room = [...rooms.values()].find(x => x.pub && x.state === 'lobby' && x.humans().length < 4);
