@@ -817,7 +817,7 @@ ACC.save=function(){try{if(ACC.s)localStorage.setItem('bg_sess',JSON.stringify(A
 ACC.err=function(m){m=String(m||'');const L=m.toLowerCase();
  if(L.includes('invalid login'))return 'Correo o contraseña incorrectos';
  if(L.includes('already registered')||L.includes('already been registered'))return 'Ese correo ya está registrado';
- if(L.includes('database error')||L.includes('username')||L.includes('duplicate'))return 'Ese nombre de usuario ya existe. Elige otro';
+ if(L.includes('database error')||L.includes('duplicate key')||L.includes('already exists'))return 'Ese nombre de usuario ya existe. Elige otro';
  if(L.includes('password')&&(L.includes('6')||L.includes('short')||L.includes('weak')))return 'La contraseña debe tener al menos 6 caracteres';
  if(L.includes('valid email')||L.includes('invalid email')||L.includes('unable to validate email'))return 'Correo no válido';
  if(L.includes('rate limit')||L.includes('too many'))return 'Demasiados intentos. Espera un momento';
@@ -877,7 +877,7 @@ function chTab(t,uid,name){CHT.tab=t;if(t=='w'){CHT.to=uid||null;CHT.toName=name
  document.querySelectorAll('#chh [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
  chE('chn').textContent='';chE('chf').style.display=(t=='g'||CHT.to)?'flex':'none';
  chE('chi').placeholder=t=='g'?'Escribe al chat general…':'Susurro a '+(CHT.toName||'…');
- chDraw(true);chStop();chPoll();CHT.tm=setInterval(chPoll,3000)}
+ chDraw(true);chStop();chPoll();CHT.tm=setInterval(chPoll,2000)}
 function chDraw(bottom){const L=chE('chl');const near=L.scrollHeight-L.scrollTop-L.clientHeight<60;L.innerHTML='';
  const meId=ACC.s&&ACC.s.user.id;
  const add=(m,w)=>{const d=document.createElement('div');const mine=(w?m.from_id:m.user_id)==meId;d.className='m'+(mine?' me':'');const b=document.createElement('b');b.textContent=(w?m.from_name:m.username)+':';d.appendChild(b);d.appendChild(document.createTextNode(' '+m.body));const sm=document.createElement('small');sm.textContent=chHM(m.created_at);d.appendChild(sm);
@@ -889,15 +889,15 @@ function chDraw(bottom){const L=chE('chl');const near=L.scrollHeight-L.scrollTop
  if(bottom||near)L.scrollTop=L.scrollHeight}
 async function chPoll(){if(CHT.busy||!ACC.s||!ACC.p)return;CHT.busy=true;try{
  if(CHT.tab=='g'){const q=CHT.last?'&id=gt.'+CHT.last+'&order=id.asc&limit=100':'&order=id.desc&limit=40';let r=await ACC.api('/rest/v1/chat_messages?select=id,user_id,username,body,created_at'+q);if(!CHT.last)r=r.reverse();
-  if(r&&r.length){CHT.msgs=CHT.msgs.concat(r).slice(-80);CHT.last=CHT.msgs[CHT.msgs.length-1].id;if(CHT.open&&CHT.tab=='g')chDraw()}}
- else if(CHT.to){const A=ACC.s.user.id,B=CHT.to;const r=await ACC.api('/rest/v1/whispers?select=id,from_id,to_id,from_name,body,created_at&or=('+encodeURIComponent('and(from_id.eq.'+A+',to_id.eq.'+B+'),and(from_id.eq.'+B+',to_id.eq.'+A+')')+')&id=gt.'+CHT.lastW+'&order=id.asc&limit=100');
-  if(r&&r.length){CHT.wm=CHT.wm.concat(r).slice(-80);CHT.lastW=CHT.wm[CHT.wm.length-1].id;if(CHT.open&&CHT.tab=='w'&&CHT.to==B)chDraw();if(r.some(m=>m.from_id==B)){await ACC.rpc('whispers_read',{p_from:B});CHT.unread[B]=0;chDots()}}}
+  if(r&&r.length){const have=new Set(CHT.msgs.map(x=>x.id));r=r.filter(x=>!have.has(x.id));CHT.msgs=CHT.msgs.concat(r).slice(-80);CHT.last=CHT.msgs[CHT.msgs.length-1].id;if(CHT.open&&CHT.tab=='g')chDraw()}}
+ else if(CHT.to){const A=ACC.s.user.id,B=CHT.to;let r=await ACC.api('/rest/v1/whispers?select=id,from_id,to_id,from_name,body,created_at&or=('+encodeURIComponent('and(from_id.eq.'+A+',to_id.eq.'+B+'),and(from_id.eq.'+B+',to_id.eq.'+A+')')+')&id=gt.'+CHT.lastW+'&order=id.asc&limit=100');
+  if(r&&r.length){const hv=new Set(CHT.wm.map(x=>x.id));r=r.filter(x=>!hv.has(x.id));CHT.wm=CHT.wm.concat(r).slice(-80);CHT.lastW=CHT.wm[CHT.wm.length-1].id;if(CHT.open&&CHT.tab=='w'&&CHT.to==B)chDraw();if(r.some(m=>m.from_id==B)){await ACC.rpc('whispers_read',{p_from:B});CHT.unread[B]=0;chDots()}}}
  else if(CHT.open&&CHT.tab=='w')chDraw();
  }catch(e){}CHT.busy=false}
 async function chUnread(){if(!ACC.s||!ACC.p)return;try{const r=await ACC.api('/rest/v1/whispers?select=from_id,from_name&to_id=eq.'+ACC.s.user.id+'&read=eq.false');const u={},nm={};(r||[]).forEach(x=>{u[x.from_id]=(u[x.from_id]||0)+1;nm[x.from_id]=x.from_name});
   const prev=Object.values(CHT.unread).reduce((a,b)=>a+b,0),now=Object.values(u).reduce((a,b)=>a+b,0);CHT.unread=u;if(now>prev&&!(CHT.open&&CHT.tab=='w'&&CHT.to&&u[CHT.to]==null)){const k=Object.keys(u)[0];if(!(CHT.open&&CHT.to==k))toast('💬 Susurro de '+(nm[k]||'un amigo'))}chDots();if(CHT.open&&CHT.tab=='w'&&!CHT.to)chDraw()}catch(e){}}
 async function chSend(){const i=chE('chi'),b=i.value.trim();if(!b)return;const T={muy_rapido:'Más despacio 🙂',sin_enlaces:'No se permiten enlaces',muy_largo:'Mensaje muy largo',no_amigos:'Solo puedes susurrar a tus amigos',sin_sesion:'Entra a tu cuenta',sin_perfil:'Crea tu perfil primero'};
- try{const r=CHT.tab=='g'?await ACC.rpc('send_chat',{p_body:b}):await ACC.rpc('send_whisper',{p_to:CHT.to,p_body:b});if(r=='ok'){i.value='';chE('chn').textContent='';CHT.busy=false;chPoll()}else chE('chn').textContent=T[r]||r}catch(e){chE('chn').textContent=ACC.err(e.message)}}
+ try{const r=CHT.tab=='g'?await ACC.rpc('send_chat',{p_body:b}):await ACC.rpc('send_whisper',{p_to:CHT.to,p_body:b});if(r=='ok'){i.value='';chE('chn').textContent='';CHT.busy=false;chPoll()}else chE('chn').textContent=T[r]||r}catch(e){const m=String(e.message||'');chE('chn').textContent=/failed to fetch|network/i.test(m)?'Sin conexión. Reintenta':'No se pudo enviar: '+m.slice(0,90)}}
 chE('chb').onclick=()=>chOpen('g');chE('chc').onclick=chClose;
 document.querySelectorAll('#chh [data-t]').forEach(b=>b.onclick=()=>chTab(b.dataset.t,null,''));
 chE('chs').onclick=chSend;chE('chi').addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter')chSend()});chE('chi').addEventListener('keyup',e=>e.stopPropagation());
@@ -1949,7 +1949,7 @@ T_('tuP').addEventListener('click',()=>{if(i>0){i--;show()}});
 T_('tuX').addEventListener('click',()=>{if(i<PG.length-1){i++;show()}else closeT()});
 T_('tuC').addEventListener('click',closeT);
 T_('sTu').addEventListener('click',openT);
-const tb=document.createElement('button');tb.id='tuBtn';tb.textContent='📖 Tutorial';tb.addEventListener('click',openT);MN.appendChild(tb);{const vv=document.createElement('div');vv.id='ver';vv.textContent='Versión 43';MN.appendChild(vv)}
+const tb=document.createElement('button');tb.id='tuBtn';tb.textContent='📖 Tutorial';tb.addEventListener('click',openT);MN.appendChild(tb);{const vv=document.createElement('div');vv.id='ver';vv.textContent='Versión 44';MN.appendChild(vv)}
 try{if(!localStorage.getItem('boomgo_tu')&&!JOIN_CODE)setTimeout(openT,900)}catch(e){}
 })();
 </script></body></html>
