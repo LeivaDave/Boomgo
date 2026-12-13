@@ -853,10 +853,11 @@ function accView(msg){const B=document.getElementById('acB'),T=document.getEleme
   B.innerHTML='<div style="text-align:center;font-size:17px;margin:6px 0">'+ACC.coinTxt()+'</div><div style="text-align:center;font-size:14px;opacity:.85;margin-bottom:6px">Nivel '+lvOf(ACC.p.xp)+' · '+ACC.p.xp+' XP<br>ID de Boomgo: #'+(ACC.p.bid||'—')+'<br>Partidas jugadas: '+ACC.p.games_played+'<br>Skin: '+(sk?sk.name:'Boomgo clásico')+'</div>'+(ACC.p.is_creator?'<button id="acC">🎁 Dar créditos a un jugador</button>':'')+'<button id="acK">👕 Mis skins</button><button id="acS">🛍️ Tienda de skins</button><button id="acO">🚪 Cerrar sesión</button><button data-c="1">Volver</button>';
   document.getElementById('acS').onclick=()=>shopView();document.getElementById('acK').onclick=()=>mkView();{const cc=document.getElementById('acC');if(cc)cc.onclick=()=>gcView()}document.getElementById('acO').onclick=()=>{ACC.out();accView('Sesión cerrada')};return}
  T.textContent='👤 Cuenta';const reg=ACC.tab=='up';
- B.innerHTML='<div class="tabs"><button id="tIn" class="'+(reg?'':'on')+'">Entrar</button><button id="tUp" class="'+(reg?'on':'')+'">Crear cuenta</button></div>'+(reg?'<input id="acU" placeholder="Nombre de usuario (3-16)" maxlength="16" autocomplete="username">':'')+'<input id="acE" type="email" placeholder="Correo" autocomplete="email"><input id="acP" type="password" placeholder="Contraseña (mín. 6)" autocomplete="'+(reg?'new-password':'current-password')+'"><div class="am" id="acM">'+(msg||'')+'</div><button id="acG">'+(reg?'✅ Crear mi cuenta':'🔓 Entrar')+'</button><button data-c="1">Volver</button>';
+ B.innerHTML='<div class="tabs"><button id="tIn" class="'+(reg?'':'on')+'">Entrar</button><button id="tUp" class="'+(reg?'on':'')+'">Crear cuenta</button></div>'+(reg?'<input id="acU" placeholder="Nombre de usuario (3-16)" maxlength="16" autocomplete="username">':'')+'<input id="acE" type="email" placeholder="Correo" autocomplete="email"><div style="position:relative"><input id="acP" type="password" placeholder="Contraseña (mín. 6)" autocomplete="'+(reg?'new-password':'current-password')+'" style="padding-right:46px"><button type="button" id="acEye" aria-label="Ver contraseña" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px!important;height:32px!important;min-width:0!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:20px;line-height:1;cursor:pointer">👁️</button></div><div class="am" id="acM">'+(msg||'')+'</div><button id="acG">'+(reg?'✅ Crear mi cuenta':'🔓 Entrar')+'</button><button data-c="1">Volver</button>';
+ {const ey=document.getElementById('acEye');if(ey)ey.onclick=()=>{const p=document.getElementById('acP'),v=p.type=='password';p.type=v?'text':'password';ey.textContent=v?'🙈':'👁️'}}
  document.getElementById('tIn').onclick=()=>{ACC.tab='in';accView()};document.getElementById('tUp').onclick=()=>{ACC.tab='up';accView()};
- document.getElementById('acG').onclick=async()=>{const m=document.getElementById('acM'),em=document.getElementById('acE').value.trim(),pw=document.getElementById('acP').value,u=reg?document.getElementById('acU').value.trim():'';
-  if(reg&&!/^[A-Za-z0-9_]{3,16}$/.test(u)){m.textContent='Usuario: 3 a 16 letras, números o _';return}
+ document.getElementById('acG').onclick=async()=>{const m=document.getElementById('acM'),em=document.getElementById('acE').value.trim(),pw=document.getElementById('acP').value,u=reg?document.getElementById('acU').value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'_'):'';
+  if(reg&&!/^[A-Za-z0-9_]{3,16}$/.test(u)){m.textContent='Usuario: 3 a 16 caracteres, solo letras, números o _ (sin espacios ni símbolos)';return}
   if(!em||pw.length<6){m.textContent='Escribe tu correo y una contraseña de 6+ caracteres';return}
   m.textContent='Un momento...';try{if(reg){const r=await ACC.signUp(u,em,pw);if(r=='confirm'){ACC.tab='in';accView('Revisa tu correo para confirmar la cuenta');return}}else await ACC.signIn(em,pw);accView();toast('¡Bienvenido!')}catch(e){m.textContent=ACC.err(e.message)}}}
 function shopView(msg){closePanels();openPanel('shp');if(!ACC.s||!ACC.p){openPanel('accp');closePanels();openPanel('accp');accView('Entra para usar la tienda');return}
@@ -1602,8 +1603,8 @@ try{const d=JSON.parse(localStorage.getItem('boomgo_story')||'null');if(d){story
 /* ===== mapa de mundos ===== */
 const WH=[null,[1.5,28,16,38],[18.5,34,15,34],[34.7,31,15.6,39],[51,29,16,41],[67.5,29,15,41],[82.8,27,15.5,43]];
 const wLv=w=>Object.keys(LV).filter(k=>k[0]==w),wDone=w=>{const a=wLv(w);return a.length>0&&a.every(k=>story.done[k])};
-var TESTW=false;try{TESTW=localStorage.getItem('boomgo_test')=='1'}catch(e){}
-const wOpen=w=>TESTW||w==1||wDone(w-1)||[1,2,3,4,5,6].every(wDone);
+const isCr=()=>!!(ACC.p&&ACC.p.is_creator);var TESTW=false;try{TESTW=localStorage.getItem('boomgo_test')=='1'}catch(e){}
+const wOpen=w=>(TESTW&&isCr())||w==1||wDone(w-1)||[1,2,3,4,5,6].every(wDone);
 function wCur(){for(let w=1;w<=6;w++)if(wOpen(w)&&wLv(w).length&&!wDone(w))return w;return 0}
 function openMap(){closePanels();const box=document.getElementById('wmi');box.textContent='';const cur=wCur();let n=0;
  for(let w=1;w<=6;w++){const b=document.createElement('button'),h=WH[w],op=wOpen(w),dn=wDone(w),em=!wLv(w).length;if(dn)n++;
@@ -1611,14 +1612,14 @@ function openMap(){closePanels();const box=document.getElementById('wmi');box.te
   const d=document.createElement('span');d.className='bd';d.textContent=!op?'🔒':dn?'⭐ Listo':em?'🚧 Pronto':(w==cur?'▶ Jugar':'Jugar');b.appendChild(d);
   b.addEventListener('click',()=>wPlay(w));box.appendChild(b)}
  document.getElementById('wmn').textContent=n+'/6';
- {const old=document.getElementById('wmt');if(old)old.remove();const bar=document.createElement('div');bar.id='wmt';
+ {const old=document.getElementById('wmt');if(old)old.remove();if(isCr()){const bar=document.createElement('div');bar.id='wmt';
   bar.style.cssText='position:fixed;left:calc(50% + 9vw);transform:translateX(-50%);bottom:6px;z-index:9999;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(520px,52vw);align-items:center';
   const tb=document.createElement('button');tb.textContent=TESTW?'🔓 Prueba ACTIVA (tocar para quitar)':'🔒 Modo prueba: abrir todos los mundos';
   tb.style.cssText='background:#1b1f4b;color:#ffd43b;border:2px solid #ffd43b;border-radius:10px;padding:4px 9px;width:auto!important;display:inline-block!important;margin:0!important;height:auto!important;min-width:0!important;flex:none;font:bold 13px sans-serif';
   tb.addEventListener('click',()=>{TESTW=!TESTW;try{localStorage.setItem('boomgo_test',TESTW?'1':'0')}catch(e){}openMap()});bar.appendChild(tb);
   if(TESTW)Object.keys(LV).forEach(k=>{const c=document.createElement('button');c.textContent=k;c.style.cssText='background:#0b3d2e;color:#fff;border:2px solid #69db7c;border-radius:10px;padding:4px 9px;width:auto!important;display:inline-block!important;margin:0!important;height:auto!important;min-width:0!important;flex:none;font:bold 13px sans-serif';
    c.addEventListener('click',()=>startStory(k,[blankInv()]));bar.appendChild(c)});
-  document.getElementById('wmp').appendChild(bar)}
+  document.getElementById('wmp').appendChild(bar)}}
  openPanel('wmp');const cb=box.querySelector('.cur');if(cb)try{cb.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
 function wPlay(w){if(!wOpen(w)){toast('🔒 Completa el mundo '+(w-1)+' para abrir este');return}
  const a=wLv(w);if(!a.length){toast('Mundo '+w+': próximamente');return}
@@ -2012,7 +2013,7 @@ T_('tuP').addEventListener('click',()=>{if(i>0){i--;show()}});
 T_('tuX').addEventListener('click',()=>{if(i<PG.length-1){i++;show()}else closeT()});
 T_('tuC').addEventListener('click',closeT);
 T_('sTu').addEventListener('click',openT);
-const tb=document.createElement('button');tb.id='tuBtn';tb.textContent='📖 Tutorial';tb.addEventListener('click',openT);MN.appendChild(tb);{const vv=document.createElement('div');vv.id='ver';vv.textContent='Versión 46';MN.appendChild(vv)}
+const tb=document.createElement('button');tb.id='tuBtn';tb.textContent='📖 Tutorial';tb.addEventListener('click',openT);MN.appendChild(tb);{const vv=document.createElement('div');vv.id='ver';vv.textContent='Versión 47';MN.appendChild(vv)}
 try{if(!localStorage.getItem('boomgo_tu')&&!JOIN_CODE)setTimeout(openT,900)}catch(e){}
 })();
 </script></body></html>
