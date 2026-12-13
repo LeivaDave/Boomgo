@@ -16,6 +16,7 @@ function init(){
  genArena();
  bombs=[];fire=Array.from({length:H},()=>Array(W).fill(0));
  ents=S.map(([sx,sy],i)=>({x:sx*T+T/2,y:sy*T+T/2,col:C[i],alive:true,cap:1,mx:1,spd:HUMANS[i]?75:62,dir:0,mv:false,ax:0,fz:0,pz:0,pzt:0,cx:0,cxT:0,stun:0,cage:false,through:new Set(),bot:!HUMANS[i],arm:{R:0,I:0},inp:ONLINE&&HUMANS[i]?{x:0,y:0}:null,path:[],think:0}));
+ if(TM)ents.forEach((e,i)=>{if(!TM.act[i]){e.alive=false;e.hid=true;e.bot=false;e.inp=null}});
  state='play';mt=0;aud=0;items=[];sp={R:0,Z:0,I:0};ents.forEach((e,i)=>e.sp=i?{R:0,Z:0,I:0}:sp);special={};{const cr=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(grid[y][x]==2)cr.push([x,y]);cr.sort(()=>Math.random()-.5);if(cr.length>1){special[K(cr[0][0],cr[0][1])]='P';special[K(cr[1][0],cr[1][1])]='T'}}msgT=0;parts=[];bursts=[];ibur=[];portals=[];meteors=[];pT=20;mT=8;iceZ=Array.from({length:H},()=>Array(W).fill(0));izT=8;melts=[];tents=[];tT=12;bhC=0;bhA=false;bhPh=0;tentTiles=new Set();mcClock=0;mcAlarm=false;mcDanger=new Set();arm=ents[ME].arm;ice=Array.from({length:H},()=>Array(W).fill(0));refreshSel();
 }
 function blast(x,y,r){const res=[[x,y]];
@@ -211,7 +212,7 @@ function update(dt){
    sfx('pick');if(!e.bot)refreshSel()}
   e.through.forEach(b=>{if(!bombs.includes(b)||Math.abs(e.x-(b.x*T+T/2))>=T/2+HS||Math.abs(e.y-(b.y*T+T/2))>=T/2+HS)e.through.delete(b)});
   if(fire[Math.floor(e.y/T)][Math.floor(e.x/T)]>0&&!(e.cx>0))e.alive=false});
- if(story.on)storyTick(dt);else{const al=ents.filter(e=>e.alive);if(al.length<=1)endRound(al.length?ents.indexOf(al[0]):-1)}}
+ if(story.on)storyTick(dt);else if(TM){const tl=new Set();ents.forEach((e,i)=>{if(e.alive&&!e.hid)tl.add(TM.team[i])});if(tl.size<=1)endRound(tl.size?[...tl][0]:-1)}else{const al=ents.filter(e=>e.alive);if(al.length<=1)endRound(al.length?ents.indexOf(al[0]):-1)}}
 const sheet=new Image();sheet.src='';
 document.documentElement.style.setProperty('--sheet','url('+sheet.src+')');
 const ice8=new Image();ice8.src='';
@@ -519,10 +520,17 @@ function fitMenu(){const w=innerWidth,h=innerHeight,c=w>=h?[0,0,1536,1024]:[300,
 function toast(t){const e=document.getElementById('ts');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)}
 function openPanel(id){document.getElementById(id).classList.add('on')}
 function closePanels(){document.querySelectorAll('.pn').forEach(q=>q.classList.remove('on'))}
+let TM=null;
 let ME=0,HUMANS=[true,false,false,false],ONLINE=false,netMode=false,mScores=[0,0,0,0],mRound=1,mDraws=0,rT=0,rWin=-1,mWin=-1;
 const CN=['C1 (blanco)','C2 (azul)','C3 (rojo)','C4 (negro)'],VICB=["", "", "", ""];
 function newMatch(){mScores=[0,0,0,0];mRound=1;mDraws=0;mWin=-1;vicHide()}
 function endRound(w){if(state!='play')return;
+ if(TM){const r0=TM.team.indexOf(0),r1=TM.team.indexOf(1);
+  if(w>=0){TM.team.forEach((t,i)=>{if(t===w&&TM.act[i])mScores[i]++});mDraws=0}else mDraws++;
+  rWin=w>=0?TM.team.indexOf(w):-1;state='round';rT=3.4;sfx('pick');
+  const a=mScores[r0],b=mScores[r1];mWin=-1;
+  if(a>=2)mWin=r0;else if(b>=2)mWin=r1;else if(mRound>=6&&a!=b)mWin=a>b?r0:r1;else if(mRound>=8)mWin=Math.random()<.5?r0:r1;
+  return}
  if(w>=0){mScores[w]++;mDraws=0}else mDraws++;
  rWin=w;state='round';rT=3.4;sfx('pick');
  const mx=Math.max(...mScores),ld=[];mScores.forEach((v,i)=>{if(v==mx)ld.push(i)});
@@ -1015,7 +1023,10 @@ globalThis.NET={_lg:'',_n:0,
   else if(a=='pR'||a=='pI'){const k=a[1];if((e.sp[k]>0||(k=='I'&&story.on&&story.cryo))&&place(e,null,k)&&!(k=='I'&&story.on&&story.cryo))e.sp[k]--}
   else if(a=='aR'||a=='aI'){const k=a[1];if(e.arm[k])e.arm[k]=0;else if(e.sp[k]>0)e.arm[k]=1}},
  tick(dt){update(dt);if(state=='round'){rT-=dt;if(rT<=0)nextRound()}},
- leave(i){const e=ents[i];HUMANS[i]=false;if(story.on){if(e){e.alive=false;e.hid=true;e.inp=null}return}if(e){e.bot=true;e.inp=null}},
+ startT(a,act,team){arena=a;ONLINE=true;TM={act:act.map(x=>!!x),team:team.slice()};HUMANS=TM.act.slice();newMatch();init();menuOpen=false;this._lg=''},
+ fin(){return state=='victory'?{w:mWin,sc:mScores.slice()}:null},
+ tlead(){const r0=TM.team.indexOf(0),r1=TM.team.indexOf(1),a=mScores[r0],b=mScores[r1];return a>b?r0:(b>a?r1:(Math.random()<.5?r0:r1))},
+ leave(i){const e=ents[i];HUMANS[i]=false;if(TM){if(e){e.alive=false;e.inp=null}return}if(story.on){if(e){e.alive=false;e.hid=true;e.inp=null}return}if(e){e.bot=true;e.inp=null}},
  rematch(a){arena=a;newMatch();init();this._lg=''},
  startStory(n){ONLINE=true;newMatch();story.net=true;buildStory('1-1',n,Array.from({length:n},blankInv));menuOpen=false;this._lg=''},
  sfin(){return !!(story.on&&story.fin)},
