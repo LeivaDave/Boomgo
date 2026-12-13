@@ -1033,6 +1033,7 @@ globalThis.NET={_lg:'',_n:0,
  snap(){this._n++;const r={t:'snap',a:arena,st:state,mt:+mt.toFixed(2),r:mRound,sc:mScores,mw:mWin,rw:rWin};
   const gs=JSON.stringify(grid);if(gs!==this._lg||this._n%40==0){r.g=grid;this._lg=gs}
   r.f=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(fire[y][x]>0)r.f.push([x,y,+fire[y][x].toFixed(2)]);
+  r.ic=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(ice[y][x]>0)r.ic.push([x,y,+ice[y][x].toFixed(2)]);r.ib=ibur.map(q=>[Math.round(q.x),Math.round(q.y),+q.l.toFixed(2)]);
   r.iz=[];if(arena=='cryo')for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(iceZ[y][x]>0)r.iz.push([x,y,+iceZ[y][x].toFixed(1)]);
   r.e=ents.map(e=>({x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10,d:e.dir,m:e.mv?1:0,al:e.alive?1:0,b:e.bot?1:0,cap:e.cap,mx:e.mx,spd:Math.round(e.spd),fz:e.fz>0?1:0,tr:e.tr>0?1:0,cx:e.cx>0?+e.cx.toFixed(1):0,pz:e.pz>0?1:0,st:e.stun>0?1:0,cg:e.cage?1:0,sp:e.sp,ar:e.arm,ik:e.ink>0?1:0,gb:e.gb?1:0,ic:e.icm?1:0}));
   r.b=bombs.map(b=>({x:b.x,y:b.y,t:b.t>100?9999:+b.t.toFixed(2),r:b.r,ty:b.type,k:b.k||'',fl:b.fl>0?+b.fl.toFixed(2):0,sx:b.sx,sy:b.sy,fz:b.fzT?+b.fzT.toFixed(1):0,o:ents.indexOf(b.owner)}));

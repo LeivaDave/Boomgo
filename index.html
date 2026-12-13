@@ -1037,6 +1037,7 @@ globalThis.NET={_lg:'',_n:0,
  snap(){this._n++;const r={t:'snap',a:arena,st:state,mt:+mt.toFixed(2),r:mRound,sc:mScores,mw:mWin,rw:rWin};
   const gs=JSON.stringify(grid);if(gs!==this._lg||this._n%40==0){r.g=grid;this._lg=gs}
   r.f=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(fire[y][x]>0)r.f.push([x,y,+fire[y][x].toFixed(2)]);
+  r.ic=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(ice[y][x]>0)r.ic.push([x,y,+ice[y][x].toFixed(2)]);r.ib=ibur.map(q=>[Math.round(q.x),Math.round(q.y),+q.l.toFixed(2)]);
   r.iz=[];if(arena=='cryo')for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(iceZ[y][x]>0)r.iz.push([x,y,+iceZ[y][x].toFixed(1)]);
   r.e=ents.map(e=>({x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10,d:e.dir,m:e.mv?1:0,al:e.alive?1:0,b:e.bot?1:0,cap:e.cap,mx:e.mx,spd:Math.round(e.spd),fz:e.fz>0?1:0,tr:e.tr>0?1:0,cx:e.cx>0?+e.cx.toFixed(1):0,pz:e.pz>0?1:0,st:e.stun>0?1:0,cg:e.cage?1:0,sp:e.sp,ar:e.arm,ik:e.ink>0?1:0,gb:e.gb?1:0}));
   r.b=bombs.map(b=>({x:b.x,y:b.y,t:b.t>100?9999:+b.t.toFixed(2),r:b.r,ty:b.type,k:b.k||'',fl:b.fl>0?+b.fl.toFixed(2):0,sx:b.sx,sy:b.sy,fz:b.fzT?+b.fzT.toFixed(1):0,o:ents.indexOf(b.owner)}));
@@ -1080,7 +1081,7 @@ function applySnap(s){const prevSt=state;
  if(s.sty&&LV[s.sty.lv]){const w=LV[s.sty.lv].map[0].length;if(w!==W){W=w;camX=0;ice=Array.from({length:H},()=>Array(W).fill(0))}}else if(W!==VW){W=VW;camX=0}
  if(s.g)grid=s.g;arena=s.a;state=s.st;mt=s.mt;mRound=s.r;mScores=s.sc;mWin=s.mw;rWin=s.rw;
  fire=Array.from({length:H},()=>Array(W).fill(0));s.f.forEach(([x,y,v])=>{fire[y][x]=v});
- iceZ=Array.from({length:H},()=>Array(W).fill(0));s.iz.forEach(([x,y,v])=>{iceZ[y][x]=v});
+ iceZ=Array.from({length:H},()=>Array(W).fill(0));s.iz.forEach(([x,y,v])=>{iceZ[y][x]=v});ice=Array.from({length:H},()=>Array(W).fill(0));(s.ic||[]).forEach(([x,y,v])=>{if(ice[y])ice[y][x]=v});ibur=(s.ib||[]).map(([x,y,l])=>({x,y,l}));
  const old=ents;ents=s.e.map((q,i)=>{const o=old[i];return{x:o&&o.x!==undefined?o.x:q.x,y:o&&o.y!==undefined?o.y:q.y,tx:q.x,ty:q.y,dir:q.d,mv:!!q.m,alive:!!q.al,bot:!!q.b,col:CC[i],cap:q.cap,mx:q.mx,spd:q.spd,fz:q.fz?1:0,tr:q.tr?1:0,cx:q.cx,pz:q.pz,ink:q.ik?1:0,icm:!!q.ic,gb:q.gb,stun:q.st,cage:!!q.cg,sp:q.sp,arm:q.ar,through:new Set(),path:[]}});
  bombs=s.b.map(b=>({x:b.x,y:b.y,t:b.t,r:b.r,type:b.ty,k:b.k,fl:b.fl,sx:b.sx,sy:b.sy,fzT:b.fz,owner:ents[b.o]}));
  items=s.i.map(i=>({x:i.x,y:i.y,k:i.k,age:i.ag}));
@@ -2013,7 +2014,7 @@ T_('tuP').addEventListener('click',()=>{if(i>0){i--;show()}});
 T_('tuX').addEventListener('click',()=>{if(i<PG.length-1){i++;show()}else closeT()});
 T_('tuC').addEventListener('click',closeT);
 T_('sTu').addEventListener('click',openT);
-const tb=document.createElement('button');tb.id='tuBtn';tb.textContent='📖 Tutorial';tb.addEventListener('click',openT);MN.appendChild(tb);{const vv=document.createElement('div');vv.id='ver';vv.textContent='Versión 47';MN.appendChild(vv)}
+const tb=document.createElement('button');tb.id='tuBtn';tb.textContent='📖 Tutorial';tb.addEventListener('click',openT);MN.appendChild(tb);{const vv=document.createElement('div');vv.id='ver';vv.textContent='Versión 48';MN.appendChild(vv)}
 try{if(!localStorage.getItem('boomgo_tu')&&!JOIN_CODE)setTimeout(openT,900)}catch(e){}
 })();
 </script></body></html>
