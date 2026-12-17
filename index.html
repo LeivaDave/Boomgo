@@ -1081,7 +1081,7 @@ function applySnap(s){const prevSt=state;
  if(s.sty&&LV[s.sty.lv]){const w=LV[s.sty.lv].map[0].length;if(w!==W){W=w;camX=0;ice=Array.from({length:H},()=>Array(W).fill(0))}}else if(W!==VW){W=VW;camX=0}
  if(s.g)grid=s.g;arena=s.a;state=s.st;mt=s.mt;mRound=s.r;mScores=s.sc;mWin=s.mw;rWin=s.rw;
  fire=Array.from({length:H},()=>Array(W).fill(0));s.f.forEach(([x,y,v])=>{fire[y][x]=v});
- iceZ=Array.from({length:H},()=>Array(W).fill(0));s.iz.forEach(([x,y,v])=>{iceZ[y][x]=v});ice=Array.from({length:H},()=>Array(W).fill(0));(s.ic||[]).forEach(([x,y,v])=>{if(ice[y])ice[y][x]=v});ibur=(s.ib||[]).map(([x,y,l])=>({x,y,l}));
+ iceZ=Array.from({length:H},()=>Array(W).fill(0));s.iz.forEach(([x,y,v])=>{iceZ[y][x]=v});{const oi=ice;ice=Array.from({length:H},()=>Array(W).fill(0));(s.ic||[]).forEach(([x,y,v])=>{if(!ice[y])return;ice[y][x]=v;if(!(oi&&oi[y]&&oi[y][x]>0)&&parts.length<700)for(let j=0;j<9;j++){const L=1.1+Math.random()*.8;parts.push({sn:1,x:x*T+Math.random()*T,y:y*T-14-Math.random()*26,vx:0,vy:22+Math.random()*30,l:L,m:L,ph:Math.random()*6,r:1+Math.random()*1.6})}})}ibur=(s.ib||[]).map(([x,y,l])=>({x,y,l}));
  const old=ents;ents=s.e.map((q,i)=>{const o=old[i];return{x:o&&o.x!==undefined?o.x:q.x,y:o&&o.y!==undefined?o.y:q.y,tx:q.x,ty:q.y,dir:q.d,mv:!!q.m,alive:!!q.al,bot:!!q.b,col:CC[i],cap:q.cap,mx:q.mx,spd:q.spd,fz:q.fz?1:0,tr:q.tr?1:0,cx:q.cx,pz:q.pz,ink:q.ik?1:0,icm:!!q.ic,gb:q.gb,stun:q.st,cage:!!q.cg,sp:q.sp,arm:q.ar,through:new Set(),path:[]}});
  bombs=s.b.map(b=>({x:b.x,y:b.y,t:b.t,r:b.r,type:b.ty,k:b.k,fl:b.fl,sx:b.sx,sy:b.sy,fzT:b.fz,owner:ents[b.o]}));
  items=s.i.map(i=>({x:i.x,y:i.y,k:i.k,age:i.ag}));
@@ -1096,6 +1096,7 @@ function applySnap(s){const prevSt=state;
  const fc=s.f.length;if(fc>nPrevFire+2)sfx('boom');nPrevFire=fc;
  const me=ents[ME],pw=me.cap+me.mx+me.spd+(me.sp.R||0)+(me.sp.Z||0)+(me.sp.I||0);if(pw>nPrevPow)sfx('pick');nPrevPow=pw}
 function netFrame(dt){
+ parts.forEach(p=>{p.l-=dt;if(p.sn){p.x+=Math.sin(p.l*4+p.ph)*14*dt;p.y+=p.vy*dt}else{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=90*dt}});parts=parts.filter(p=>p.l>0);
  rks.forEach(d=>{if(d.tx!==undefined){const dx=d.tx-d.x,dy=d.ty-d.y;if(Math.abs(dx)+Math.abs(dy)>90){d.x=d.tx;d.y=d.ty}else{const k=Math.min(1,dt*22);d.x+=dx*k;d.y+=dy*k}}});
  als.forEach(d=>{if(d.tx!==undefined){const dx=d.tx-d.x,dy=d.ty-d.y;if(Math.abs(dx)+Math.abs(dy)>90){d.x=d.tx;d.y=d.ty}else{const k=Math.min(1,dt*22);d.x+=dx*k;d.y+=dy*k}}});
  pus.concat(kus,lvs,mcs,cpC?[cpC]:[],scC?[scC]:[]).forEach(d=>{if(d.tx!==undefined){const dx=d.tx-d.x,dy=d.ty-d.y;if(Math.abs(dx)+Math.abs(dy)>90){d.x=d.tx;d.y=d.ty}else{const k=Math.min(1,dt*22);d.x+=dx*k;d.y+=dy*k}}});trs.forEach(d=>{if(d.tx!==undefined){const dx=d.tx-d.x,dy=d.ty-d.y;if(Math.abs(dx)+Math.abs(dy)>90){d.x=d.tx;d.y=d.ty}else{const k=Math.min(1,dt*22);d.x+=dx*k;d.y+=dy*k}}});
@@ -2014,7 +2015,7 @@ T_('tuP').addEventListener('click',()=>{if(i>0){i--;show()}});
 T_('tuX').addEventListener('click',()=>{if(i<PG.length-1){i++;show()}else closeT()});
 T_('tuC').addEventListener('click',closeT);
 T_('sTu').addEventListener('click',openT);
-const tb=document.createElement('button');tb.id='tuBtn';tb.textContent='📖 Tutorial';tb.addEventListener('click',openT);MN.appendChild(tb);{const vv=document.createElement('div');vv.id='ver';vv.textContent='Versión 48';MN.appendChild(vv)}
+const tb=document.createElement('button');tb.id='tuBtn';tb.textContent='📖 Tutorial';tb.addEventListener('click',openT);MN.appendChild(tb);{const vv=document.createElement('div');vv.id='ver';vv.textContent='Versión 49';MN.appendChild(vv)}
 try{if(!localStorage.getItem('boomgo_tu')&&!JOIN_CODE)setTimeout(openT,900)}catch(e){}
 })();
 </script></body></html>
